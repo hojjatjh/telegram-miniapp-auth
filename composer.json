@@ -1,0 +1,44 @@
+{
+    "name": "hojjatjh/telegram-miniapp-auth",
+    "description": "Stateless Laravel authentication guard and validator for Telegram Mini App initData. No user data is ever stored.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "telegram", "mini-app", "init-data", "auth", "guard", "validation", "tma"],
+    "authors": [
+        {
+            "name": "Hojjat",
+            "homepage": "https://github.com/hojjatjh"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "illuminate/contracts": "^10.0|^11.0|^12.0",
+        "illuminate/http": "^10.0|^11.0|^12.0",
+        "illuminate/support": "^10.0|^11.0|^12.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5|^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hojjatjh\\TelegramMiniAppAuth\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Hojjatjh\\TelegramMiniAppAuth\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Hojjatjh\\TelegramMiniAppAuth\\TelegramMiniAppAuthServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
