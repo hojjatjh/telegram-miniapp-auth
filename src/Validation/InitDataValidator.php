@@ -41,7 +41,7 @@ final class InitDataValidator
         $secret = hash_hmac('sha256', $this->botToken, 'WebAppData', true);
         $expected = hash_hmac('sha256', $checkString, $secret);
 
-        if ($expected !== $hash) {
+        if (!hash_equals($expected, $hash)) {
             throw new InvalidInitDataException();
         }
 
