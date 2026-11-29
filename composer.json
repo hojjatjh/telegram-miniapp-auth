@@ -34,7 +34,10 @@
         "laravel": {
             "providers": [
                 "Hojjatjh\\TelegramMiniAppAuth\\TelegramMiniAppAuthServiceProvider"
-            ]
+            ],
+            "aliases": {
+                "TelegramMiniApp": "Hojjatjh\\TelegramMiniAppAuth\\Facades\\TelegramMiniApp"
+            }
         }
     },
     "config": {

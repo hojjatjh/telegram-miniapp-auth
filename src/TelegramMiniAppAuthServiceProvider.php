@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hojjatjh\TelegramMiniAppAuth;
 
+use Hojjatjh\TelegramMiniAppAuth\Validation\InitDataValidator;
 use Illuminate\Support\ServiceProvider;
 
 final class TelegramMiniAppAuthServiceProvider extends ServiceProvider
@@ -11,6 +12,15 @@ final class TelegramMiniAppAuthServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/telegram-miniapp.php', 'telegram-miniapp');
+
+        $this->app->singleton(InitDataValidator::class, static fn ($app): InitDataValidator => new InitDataValidator(
+            (string) $app['config']->get('telegram-miniapp.bot_token', ''),
+            (int) $app['config']->get('telegram-miniapp.max_age', 86400),
+        ));
+
+        $this->app->singleton(TelegramMiniApp::class, static fn ($app): TelegramMiniApp => new TelegramMiniApp(
+            $app->make(InitDataValidator::class),
+        ));
     }
 
     public function boot(): void
