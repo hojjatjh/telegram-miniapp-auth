@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Hojjatjh\TelegramMiniAppAuth;
 
+use Hojjatjh\TelegramMiniAppAuth\Auth\TelegramMiniAppGuard;
 use Hojjatjh\TelegramMiniAppAuth\Validation\InitDataValidator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
 final class TelegramMiniAppAuthServiceProvider extends ServiceProvider
@@ -30,5 +32,10 @@ final class TelegramMiniAppAuthServiceProvider extends ServiceProvider
                 __DIR__ . '/../config/telegram-miniapp.php' => config_path('telegram-miniapp.php'),
             ], 'telegram-miniapp-config');
         }
+
+        Auth::extend('telegram-miniapp', static fn ($app, string $name, array $config): TelegramMiniAppGuard => new TelegramMiniAppGuard(
+            $app->make(TelegramMiniApp::class),
+            $app['request'],
+        ));
     }
 }
