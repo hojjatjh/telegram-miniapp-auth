@@ -40,6 +40,7 @@
     line-height: 1.7; font-size: 15.5px;
     transition: background .2s, color .2s;
   }
+  html[data-lang="fa"] body { font-family: "Segoe UI", Tahoma, "Iranian Sans", Arial, sans-serif; }
   header {
     position: sticky; top: 0; z-index: 10;
     background: var(--bg); border-bottom: 1px solid var(--border);
@@ -63,6 +64,7 @@
   h3 { font-size: 16px; margin: 22px 0 8px; }
   p { margin: 9px 0; }
   ul, ol { margin: 9px 0 9px 24px; }
+  html[data-lang="fa"] ul, html[data-lang="fa"] ol { margin: 9px 24px 9px 0; }
   li { margin: 4px 0; }
   a { color: var(--accent); }
   .lead { color: var(--muted); font-size: 16.5px; }
@@ -106,12 +108,17 @@
   }
   .lang { display: none; }
   html[data-lang="en"] .lang-en { display: block; }
+  html[data-lang="fa"] .lang-fa { display: block; direction: rtl; text-align: right; }
+  html[data-lang="fa"] .codeblock, html[data-lang="fa"] table { direction: ltr; text-align: left; }
+  html[data-lang="fa"] table { direction: rtl; text-align: right; }
+  html[data-lang="fa"] td code, html[data-lang="fa"] th code { direction: ltr; unicode-bidi: embed; }
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
     <div class="title">telegram-miniapp-auth <span>· docs</span></div>
+    <button class="toggle" id="langBtn" type="button">فارسی</button>
     <button class="toggle" id="themeBtn" type="button">Dark</button>
   </div>
 </header>
@@ -263,6 +270,152 @@ vendor/bin/phpunit</code></pre></div>
   <p>Yes — <code>auth:tma</code> on Mini App routes, your regular guards elsewhere.</p>
 </div>
 
+<!-- ================= فارسی ================= -->
+<div class="lang lang-fa">
+  <h1>احراز هویت مینی‌اپ تلگرام برای لاراول</h1>
+  <p class="lead">احراز هویت بدون ذخیره‌سازی برای مینی‌اپ‌های تلگرام: در هر درخواست، <code>initData</code> امضاشده‌ی تلگرام
+  بررسی می‌شود و کاربر تلگرام مثل هر کاربر لاگین‌شده‌ی لاراول در دسترس شماست.</p>
+  <div class="badges">
+    <span class="badge">PHP ≥ 8.1</span>
+    <span class="badge">Laravel 10 | 11 | 12 | 13</span>
+    <span class="badge">MIT</span>
+    <span class="badge">بدون ذخیره‌سازی</span>
+  </div>
+  <div class="note ok"><strong>هیچ داده‌ای ذخیره نمی‌شود.</strong> نه جدول دیتابیس، نه مایگریشن، نه سشن.
+  هر درخواست به‌صورت مستقل اعتبارسنجی می‌شود؛ منبع حقیقت، خودِ درخواست است.</div>
+
+  <h2 id="fa-install">نصب</h2>
+  <div class="codeblock"><pre><code>composer require hojjatjh/telegram-miniapp-auth</code></pre></div>
+  <p>سرویس‌پروایدر و Facade به‌صورت خودکار شناسایی می‌شوند. توکن رباتی که مینی‌اپ <strong>متعلق به آن</strong> است را در <code>.env</code> قرار دهید:</p>
+  <div class="codeblock"><pre><code>TELEGRAM_BOT_TOKEN=123456789:AA...توکن-ربات
+TELEGRAM_MINIAPP_MAX_AGE=86400</code></pre></div>
+  <table>
+    <tr><th>متغیر</th><th>پیش‌فرض</th><th>توضیح</th></tr>
+    <tr><td><code>TELEGRAM_BOT_TOKEN</code></td><td>—</td><td>توکن ربات برای ساخت کلید HMAC. الزامی است.</td></tr>
+    <tr><td><code>TELEGRAM_MINIAPP_MAX_AGE</code></td><td><code>86400</code></td><td>حداکثر عمر <code>auth_date</code> به ثانیه؛ مقدار <code>0</code> این بررسی را غیرفعال می‌کند.</td></tr>
+  </table>
+  <div class="codeblock"><pre><code>php artisan vendor:publish --tag=telegram-miniapp-config</code></pre></div>
+
+  <h2 id="fa-guard">گارد احراز هویت</h2>
+  <p>گارد را در <code>config/auth.php</code> ثبت کنید:</p>
+  <div class="codeblock"><pre><code>'guards' =&gt; [
+    'tma' =&gt; [
+        'driver' =&gt; 'telegram-miniapp',
+        'provider' =&gt; null,
+    ],
+],</code></pre></div>
+  <p>سپس مسیرها را مثل احراز هویت معمولی لاراول محافظت کنید:</p>
+  <div class="codeblock"><pre><code>Route::middleware('auth:tma')-&gt;get('/api/me', function () {
+    $user = auth('tma')-&gt;user(); // Hojjatjh\TelegramMiniAppAuth\DTO\TelegramUser
+
+    return [
+        'id'         =&gt; $user-&gt;id,
+        'name'       =&gt; $user-&gt;firstName,
+        'username'   =&gt; $user-&gt;username,
+        'is_premium' =&gt; $user-&gt;isPremium,
+    ];
+});</code></pre></div>
+  <p>متدهای <code>check()</code>، <code>guest()</code>، <code>user()</code> و <code>id()</code> مثل گاردهای معمولی کار می‌کنند.
+  اگر اعتبارسنجی ناموفق باشد، کاربر صرفاً «مهمان» است و هیچ خطایی به کلاینت نمی‌رسد.</p>
+
+  <h2 id="fa-frontend">فرانت‌اند مینی‌اپ</h2>
+  <p><code>initData</code> را بدون هیچ تغییری با هر درخواست بفرستید (روش پیشنهادی خود تلگرام):</p>
+  <div class="codeblock"><pre><code>const tg = window.Telegram.WebApp;
+tg.ready();
+
+fetch('/api/me', {
+    headers: { Authorization: `tma ${tg.initData}` },
+});</code></pre></div>
+  <p>روش‌های ارسال به‌ترتیب بررسی می‌شوند: هدر <code>Authorization: tma …</code> ← هدر <code>X-Telegram-Init-Data</code> ← فیلد <code>initData</code> در درخواست.</p>
+  <div class="note warn"><strong>initData را در فرانت‌اند دست‌کاری نکنید.</strong> هر تغییری امضا را خراب می‌کند و درخواست رد می‌شود.</div>
+
+  <h2 id="fa-middleware">میدلور</h2>
+  <p>بدون گارد هم می‌توانید استفاده کنید: میدلور درخواست را اعتبارسنجی می‌کند و داده‌ی تأییدشده را به آن متصل می‌کند؛ درخواست نامعتبر پاسخ <code>401</code> می‌گیرد.</p>
+  <div class="codeblock"><pre><code>use Hojjatjh\TelegramMiniAppAuth\Http\Middleware\ValidateTelegramMiniApp;
+
+Route::post('/api/order', OrderController::class)
+    -&gt;middleware(ValidateTelegramMiniApp::class);
+
+// داخل کنترلر:
+$initData = $request-&gt;attributes-&gt;get('telegram_init_data');
+$telegramUserId = $initData-&gt;user?-&gt;id;</code></pre></div>
+
+  <h2 id="fa-facade">اعتبارسنجی دستی</h2>
+  <div class="codeblock"><pre><code>use TelegramMiniApp; // Facade
+
+$initData = TelegramMiniApp::validate($rawInitDataString); // شیء InitData
+$user     = TelegramMiniApp::user($rawInitDataString);     // ?TelegramUser
+$initData = TelegramMiniApp::fromRequest($request);        // استخراج + اعتبارسنجی</code></pre></div>
+
+      <h2 id="fa-algorithm">نحوه‌ی اعتبارسنجی</h2>
+  <p>پکیج روش رسمی اعتبارسنجی Mini App را پیاده‌سازی می‌کند: <code>data-check-string</code> زنجیره‌ای از <em>همه‌ی</em> فیلدهای دریافتی به‌جز <code>hash</code> است (فیلد <code>signature</code> در صورت وجود می‌ماند)، به‌صورت الفبایی مرتب و به شکل <code>key=value</code> با <code>\n</code> به هم متصل می‌شوند. کلید مخفی برابر <code>HMAC_SHA256(bot_token, "WebAppData")</code> است و هش مورد انتظار <code>HMAC_SHA256(data-check-string, secret)</code> محاسبه و در زمان ثابت مقایسه می‌شود. <code>auth_date</code>های قدیمی هم با گزینه‌ی <code>max_age</code> رد می‌شوند.</p>
+
+<h2 id="fa-sendmessage">ارسال پیام</h2>
+  <p>یک کلاینت کوچک Bot API همراه پکیج است: بدون دکمه و بدون رسانه؛ فقط <code>sendMessage</code> برای تست و جریان‌های ساده.</p>
+  <div class="codeblock"><pre><code>use Hojjatjh\TelegramMiniAppAuth\Api\TelegramApi;
+
+$telegram = app(TelegramApi::class); // توکن ربات از کانفیگ پکیج
+$telegram->sendMessage($user-&gt;id, 'سفارش شما ثبت شد ✔');</code></pre></div>
+  <p>در صورت پاسخ <code>ok=false</code> از تلگرام، <code>TelegramApiException</code> پرتاب می‌شود.</p>
+
+<h2 id="fa-api">مرجع API و اشیای داده</h2>
+  <h3>TelegramMiniApp</h3>
+  <table>
+    <tr><th>متد</th><th>خروجی</th><th>توضیح</th></tr>
+    <tr><td><code>validate(string $initData)</code></td><td><code>InitData</code></td><td>بررسی امضا و تازگی؛ در صورت خطا استثنا پرتاب می‌شود.</td></tr>
+    <tr><td><code>user(string $initData)</code></td><td><code>?TelegramUser</code></td><td>اعتبارسنجی و بازگرداندن کاربر.</td></tr>
+    <tr><td><code>fromRequest(Request $request)</code></td><td><code>InitData</code></td><td>استخراج از درخواست و سپس اعتبارسنجی.</td></tr>
+  </table>
+  <h3>TelegramApi (کلاینت Bot API)</h3>
+  <table>
+    <tr><th>متد</th><th>خروجی</th><th>توضیح</th></tr>
+    <tr><td><code>sendMessage(int|string $chatId, string $text, array $options = [])</code></td><td><code>array</code></td><td>ارسال پیام متنی ساده؛ در صورت خطا استثنا پرتاب می‌شود.</td></tr>
+  </table>
+  <h3>TelegramUser (تغییرناپذیر)</h3>
+  <table>
+    <tr><th>ویژگی</th><th>نوع</th><th>فیلد تلگرام</th></tr>
+    <tr><td><code>$id</code></td><td><code>int</code></td><td><code>id</code></td></tr>
+    <tr><td><code>$firstName</code></td><td><code>string</code></td><td><code>first_name</code></td></tr>
+    <tr><td><code>$lastName</code></td><td><code>?string</code></td><td><code>last_name</code></td></tr>
+    <tr><td><code>$username</code></td><td><code>?string</code></td><td><code>username</code></td></tr>
+    <tr><td><code>$languageCode</code></td><td><code>?string</code></td><td><code>language_code</code></td></tr>
+    <tr><td><code>$isBot</code> / <code>$isPremium</code></td><td><code>bool</code></td><td><code>is_bot</code> / <code>is_premium</code></td></tr>
+    <tr><td><code>$allowsWriteToPm</code></td><td><code>?bool</code></td><td><code>allows_write_to_pm</code></td></tr>
+    <tr><td><code>$photoUrl</code></td><td><code>?string</code></td><td><code>photo_url</code></td></tr>
+  </table>
+  <h3>InitData (تغییرناپذیر)</h3>
+  <p><code>$user</code> از نوع ?TelegramUser، <code>$authDate</code> از نوع int، به‌همراه <code>$queryId</code>، <code>$startParam</code>،
+  <code>$chatType</code>، <code>$chatInstance</code> از نوع ?string و <code>$raw</code> شامل همه‌ی فیلدهای تأییدشده.</p>
+  <h3>استثناها</h3>
+  <table>
+    <tr><th>استثنا</th><th>زمان وقوع</th></tr>
+    <tr><td><code>InvalidInitDataException</code></td><td>عدم تطابق امضا، فیلدهای ناقص یا بدشکل.</td></tr>
+    <tr><td><code>ExpiredInitDataException</code></td><td>قدیمی‌تر بودن <code>auth_date</code> از <code>max_age</code>.</td></tr>
+    <tr><td><code>MissingBotTokenException</code></td><td>تنظیم نبودن <code>TELEGRAM_BOT_TOKEN</code>.</td></tr>
+  </table>
+
+  <h2 id="fa-security">امنیت</h2>
+  <ul>
+    <li>بررسی امضای HMAC-SHA256 با کلید مشتق‌شده طبق استاندارد تلگرام: <code>HMAC(bot_token, "WebAppData")</code>.</li>
+    <li>مقایسه در زمان ثابت با <code>hash_equals</code>؛ بدون نشتی زمانی.</li>
+    <li>جلوگیری از حمله‌ی replay: داده‌ی قدیمی رد می‌شود (پیش‌فرض ۲۴ ساعت).</li>
+    <li>پارس سخت‌گیرانه: فیلدهای تودرتو، غیررشته‌ای یا ناقص پیش از هش رد می‌شوند.</li>
+    <li>شکست ایمن: نبود توکن یا داده‌ی نامعتبر هرگز باعث احراز هویت نمی‌شود.</li>
+    <li>بدون ذخیره‌سازی: چیزی انبار نمی‌شود که نشت کند.</li>
+  </ul>
+  <div class="note warn"><strong>توکن ربات را محرمانه نگه دارید.</strong> هرکس آن را داشته باشد می‌تواند initData جعل کند؛ هرگز به فرانت‌اند نفرستید.</div>
+
+  <h2 id="fa-testing">تست و سوالات متداول</h2>
+  <div class="codeblock"><pre><code>composer install
+vendor/bin/phpunit</code></pre></div>
+  <h3>آیا به جدول کاربران نیاز دارم؟</h3>
+  <p>خیر. اگر می‌خواهید کاربر تلگرام را به مدل‌های خودتان متصل کنید، بعد از احراز هویت <code>$user-&gt;id</code> را خودتان نگاشت کنید.</p>
+  <h3>چرا پاسخ 401 می‌گیرم؟</h3>
+  <p>توکن ربات (رباتِ صاحب مینی‌اپ)، دست‌نخورده بودن initData، ساعت سرور و مقدار <code>TELEGRAM_MINIAPP_MAX_AGE</code> را بررسی کنید.</p>
+  <h3>آیا کنار Sanctum هم کار می‌کند؟</h3>
+  <p>بله؛ روی مسیرهای مینی‌اپ از <code>auth:tma</code> و در بقیه‌ی مسیرها از گاردهای معمولی خود استفاده کنید.</p>
+</div>
+
 <footer>
   <p><strong>hojjatjh/telegram-miniapp-auth</strong> · MIT ·
   <a href="https://github.com/hojjatjh/telegram-miniapp-auth">GitHub</a> ·
@@ -274,22 +427,37 @@ vendor/bin/phpunit</code></pre></div>
 (function () {
   var root = document.documentElement;
   var themeBtn = document.getElementById('themeBtn');
+  var langBtn = document.getElementById('langBtn');
 
   function applyTheme(theme) {
     root.setAttribute('data-theme', theme);
     themeBtn.textContent = theme === 'dark' ? 'Light' : 'Dark';
     try { localStorage.setItem('tma-docs-theme', theme); } catch (e) {}
   }
-  var savedTheme = null;
+  function applyLang(lang) {
+    root.setAttribute('data-lang', lang);
+    root.setAttribute('lang', lang);
+    root.setAttribute('dir', lang === 'fa' ? 'rtl' : 'ltr');
+    langBtn.textContent = lang === 'fa' ? 'English' : 'فارسی';
+    try { localStorage.setItem('tma-docs-lang', lang); } catch (e) {}
+  }
+
+  var savedTheme = null, savedLang = null;
   try {
     savedTheme = localStorage.getItem('tma-docs-theme');
+    savedLang = localStorage.getItem('tma-docs-lang');
   } catch (e) {}
   var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+  applyLang(savedLang || 'en');
 
   themeBtn.addEventListener('click', function () {
     applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
+  langBtn.addEventListener('click', function () {
+    applyLang(root.getAttribute('data-lang') === 'fa' ? 'en' : 'fa');
+  });
+
   document.querySelectorAll('.codeblock').forEach(function (block) {
     var btn = document.createElement('button');
     btn.className = 'copy-btn';
