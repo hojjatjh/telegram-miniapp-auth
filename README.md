@@ -40,6 +40,7 @@ authenticated user — with zero persistence.
 - [Security](#security)
 - [Testing](#testing)
 - [FAQ](#faq)
+- [فارسی](#فارسی)
 - [License](#license)
 
 ## Requirements
@@ -295,6 +296,259 @@ Check: correct bot token (the Mini App's owner bot), `initData` sent unmodified,
 **Does it verify the `signature` field (third-party validation)?**
 This package implements the bot-token HMAC method, which is the recommended approach when your
 backend owns the bot.
+
+---
+
+## فارسی
+
+**احراز هویت بدون ذخیره‌سازی برای مینی‌اپ‌های تلگرام در لاراول.**
+
+هر درخواستی که از مینی‌اپ می‌آید، `initData` امضاشده‌ی تلگرام را همراه دارد. این پکیج در هر درخواست،
+امضا را با توکن ربات شما بررسی می‌کند و کاربر تلگرام را مثل یک کاربر لاگین‌شده‌ی معمولی لاراول در
+اختیارتان می‌گذارد — بدون هیچ ذخیره‌سازی.
+
+> **هیچ داده‌ای ذخیره نمی‌شود.** نه جدول دیتابیس، نه مایگریشن، نه سشن، نه کش.
+> منبع حقیقت خودِ درخواست است؛ دقیقاً همان‌طور که تلگرام طراحی کرده.
+
+### چرا این پکیج؟
+
+- 🔐 **امنیت پیش‌فرض** — بررسی HMAC-SHA256 طبق الگوریتم رسمی تلگرام، مقایسه در زمان ثابت، محافظت در برابر حمله‌ی replay.
+- 🧩 **احراز هویت بومی لاراول** — یک گارد واقعی: `auth:tma`، `Auth::user()`، `Auth::id()` و policyها همه کار می‌کنند.
+- 🗄️ **واقعاً بدون ذخیره‌سازی** — نه جدول کاربرانی برای نگهداری، نه سشن‌های کهنه، نه چیزی برای نشت.
+- 📦 **PHP مدرن** — DTOهای تغییرناپذیر، type hint کامل، PHP 8.1 به بالا؛ لاراول ۱۰ تا ۱۳.
+- 🪶 **سطح کوچک** — یک پارسر، یک اعتبارسنج، یک گارد و یک میدلور. همین.
+
+### نیازمندی‌ها
+
+| وابستگی | نسخه |
+|---------|------|
+| PHP | `>= 8.1` |
+| Laravel | `10.x`، `11.x`، `12.x`، `13.x` |
+
+### نصب
+
+```bash
+composer require hojjatjh/telegram-miniapp-auth
+```
+
+سرویس‌پروایدر و Facade `TelegramMiniApp` به‌صورت خودکار شناسایی می‌شوند. توکن رباتی که مینی‌اپ
+**متعلق به آن** است را در `.env` قرار دهید:
+
+```env
+TELEGRAM_BOT_TOKEN=123456789:AA...توکن-ربات
+```
+
+### پیکربندی
+
+| متغیر محیطی | پیش‌فرض | توضیح |
+|-------------|---------|-------|
+| `TELEGRAM_BOT_TOKEN` | *(خالی)* | توکن ربات برای ساخت کلید HMAC. **الزامی.** |
+| `TELEGRAM_MINIAPP_MAX_AGE` | `86400` | حداکثر عمر `auth_date` به ثانیه. مقدار `0` بررسی را غیرفعال می‌کند. |
+
+در صورت نیاز فایل کانفیگ را منتشر کنید:
+
+```bash
+php artisan vendor:publish --tag=telegram-miniapp-config
+```
+
+### روش کار
+
+اعتبارسنجی دقیقاً از [الگوریتم رسمی تلگرام](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app) پیروی می‌کند:
+
+۱. `initData` (یک query string کدشده) پارس می‌شود و فیلدهای بدشکل یا تودرتو رد می‌شوند.
+۲. فیلد `hash` حذف می‌شود (`signature` در صورت وجود در رشتهـی بررسی باقی می‌ماند) و بقیه به‌ترتیب الفبا مرتب می‌شوند.
+۳. رشته‌ی بررسی ساخته می‌شود: جفت‌های `key=value` که با `\n`.join شده‌اند.
+۴. کلید مخفی ساخته می‌شود: `HMAC_SHA256(bot_token, "WebAppData")`.
+۵. مقدار `HMAC_SHA256(data_check_string, secret_key)` محاسبه و با `hash_equals` مقایسه می‌شود.
+۶. اگر `auth_date` قدیمی‌تر از `max_age` ثانیه باشد، داده رد می‌شود (محافظت replay).
+
+کاربر تنها پس از موفقیت همه‌ی این بررسی‌ها احراز هویت می‌شود.
+
+### استفاده
+
+**۱. ثبت گارد** در `config/auth.php`:
+
+```php
+'guards' => [
+    'tma' => [
+        'driver' => 'telegram-miniapp',
+        'provider' => null,
+    ],
+],
+```
+
+**۲. ارسال initData از مینی‌اپ** — با هر درخواست، به روش پیشنهادی تلگرام:
+
+```js
+const tg = window.Telegram.WebApp;
+tg.ready();
+
+fetch('/api/me', {
+    headers: { Authorization: `tma ${tg.initData}` },
+});
+```
+
+**۳. محافظت از مسیرها** — مثل احراز هویت معمولی لاراول:
+
+```php
+Route::middleware('auth:tma')->get('/api/me', function () {
+    $user = auth('tma')->user();
+
+    return [
+        'id'         => $user->id,
+        'name'       => $user->firstName,
+        'username'   => $user->username,
+        'is_premium' => $user->isPremium,
+    ];
+});
+```
+
+### میدلور مستقل
+
+اگر نمی‌خواهید از گارد استفاده کنید، میدلور درخواست را اعتبارسنجی می‌کند و داده‌ی تأییدشده را به آن
+متصل می‌کند:
+
+```php
+use Hojjatjh\TelegramMiniAppAuth\Http\Middleware\ValidateTelegramMiniApp;
+
+Route::post('/api/order', OrderController::class)->middleware(ValidateTelegramMiniApp::class);
+```
+
+```php
+// داخل کنترلر:
+$initData = $request->attributes->get('telegram_init_data');
+$telegramUserId = $initData->user?->id;
+```
+
+داده‌ی نامعتبر یا غایب به‌صورت خودکار پاسخ `401` می‌گیرد.
+
+### اعتبارسنجی دستی
+
+```php
+use TelegramMiniApp; // Facade
+
+$initData = TelegramMiniApp::validate($rawInitDataString);
+$user     = TelegramMiniApp::user($rawInitDataString);
+$initData = TelegramMiniApp::fromRequest($request);
+```
+
+### ارسال پیام (sendMessage)
+
+پکیج یک کلاینت کوچک Bot API برای ارسال پیام متنی ساده دارد — بدون دکمه و بدون رسانه؛ فقط برای تست و جریان‌های ساده:
+
+```php
+use Hojjatjh\TelegramMiniAppAuth\Api\TelegramApi;
+
+$telegram = app(TelegramApi::class); // توکن ربات از کانفیگ پکیج خوانده می‌شود
+
+$telegram->sendMessage($user->id, 'سفارش شما ثبت شد ✔');
+```
+
+اگر تلگرام پاسخ `ok=false` بدهد، استثنای `Hojjatjh\TelegramMiniAppAuth\Exceptions\TelegramApiException` پرتاب می‌شود.
+
+### روش‌های ارسال پشتیبانی‌شده
+
+به‌ترتیب بررسی می‌شوند:
+
+۱. هدر `Authorization: tma <initData>` *(پیشنهاد تلگرام)*
+۲. هدر `X-Telegram-Init-Data`
+۳. فیلد `initData` در درخواست (query یا body)
+
+### مرجع API
+
+**سرویس / Facade `TelegramMiniApp`:**
+
+| متد | خروجی | توضیح |
+|-----|-------|-------|
+| `validate(string $initData)` | `InitData` | بررسی امضا و تازگی؛ در صورت خطا استثنا پرتاب می‌شود. |
+| `user(string $initData)` | `?TelegramUser` | اعتبارسنجی و بازگرداندن کاربر (اگر نباشد null). |
+| `fromRequest(Request $request)` | `InitData` | استخراج initData از درخواست و سپس اعتبارسنجی. |
+| `extractInitData(Request $request)` *(static)* | `string` | استخراج initData بدون اعتبارسنجی. |
+
+**`TelegramApi` (کلاینت Bot API):**
+
+| متد | خروجی | توضیح |
+|-----|-------|-------|
+| `sendMessage(int\|string $chatId, string $text, array $options = [])` | `array` | ارسال پیام متنی ساده؛ در صورت خطا `TelegramApiException` پرتاب می‌شود. |
+
+**گارد `telegram-miniapp`:** رابط `Illuminate\Contracts\Auth\Guard` را پیاده‌سازی می‌کند:
+`check()`، `guest()`، `user()`، `id()`، `validate(['init_data' => $raw])`، `hasUser()`، `setUser()`.
+
+### اشیای داده
+
+**`DTO\TelegramUser`** (تغییرناپذیر، پیاده‌ساز `Authenticatable`):
+
+| ویژگی | نوع | فیلد تلگرام |
+|-------|-----|-------------|
+| `$id` | `int` | `id` |
+| `$firstName` | `string` | `first_name` |
+| `$isBot` | `bool` | `is_bot` |
+| `$lastName` | `?string` | `last_name` |
+| `$username` | `?string` | `username` |
+| `$languageCode` | `?string` | `language_code` |
+| `$isPremium` | `bool` | `is_premium` |
+| `$allowsWriteToPm` | `?bool` | `allows_write_to_pm` |
+| `$photoUrl` | `?string` | `photo_url` |
+
+**`DTO\InitData`** (تغییرناپذیر):
+
+| ویژگی | نوع | توضیح |
+|-------|-----|-------|
+| `$user` | `?TelegramUser` | کاربر تلگرام، در صورت وجود. |
+| `$authDate` | `int` | زمان احراز هویت (Unix timestamp). |
+| `$queryId` | `?string` | شناسه‌ی کوئری برای `answerWebAppQuery`. |
+| `$startParam` | `?string` | مقدار پارامتر `startapp`. |
+| `$chatType` | `?string` | نوع چت. |
+| `$chatInstance` | `?string` | شناسه‌ی نمونه‌ی چت. |
+| `$raw` | `array` | همه‌ی فیلدهای تأییدشده. |
+
+### استثناها
+
+همه‌ی استثناها در فضای نام `Hojjatjh\TelegramMiniAppAuth\Exceptions` قرار دارند و از `RuntimeException` ارث می‌برند.
+
+| استثنا | زمان وقوع |
+|--------|-----------|
+| `InvalidInitDataException` | عدم تطابق امضا، فیلدهای بدشکل یا غایب، نبود initData در درخواست. |
+| `ExpiredInitDataException` | قدیمی‌تر بودن `auth_date` از `max_age` ثانیه. |
+| `MissingBotTokenException` | تنظیم نبودن `TELEGRAM_BOT_TOKEN`. |
+
+گارد و میدلور این استثناها را داخلی مدیریت می‌کنند و مثل شکست معمولی احراز هویت رفتار می‌کنند (`guest`، `401`).
+
+### امنیت
+
+- **بررسی امضا** — HMAC-SHA256 با کلید مشتق‌شده از توکن ربات؛ درخواست تنها زمانی معتبر است که تلگرام آن را برای ربات *شما* امضا کرده باشد.
+- **مقایسه در زمان ثابت** — `hash_equals` جلوی نشتی زمانی را می‌گیرد.
+- **محافظت replay** — داده‌ی قدیمی رد می‌شود (پیش‌فرض ۲۴ ساعت؛ برای برنامه‌های حساس کمترش کنید).
+- **پارس سخت‌گیرانه** — فیلدهای تودرتو، غیررشته‌ای یا غایب پیش از هش رد می‌شوند.
+- **شکست ایمن** — نبود توکن یا داده‌ی نامعتبر هرگز باعث احراز هویت نمی‌شود.
+- **بدون ذخیره‌سازی** — چیزی انبار نمی‌شود که نشت کند.
+- **توکن ربات را محرمانه نگه دارید** — هرکس آن را داشته باشد می‌تواند `initData` جعل کند؛ هرگز به فرانت‌اند نفرستید.
+
+### اجرای تست‌ها
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+مجموعه‌ی تست، پارسر، اعتبارسنجی HMAC (با یک fixture تولیدشده به‌صورت مستقل)، انقضا، نگاشت DTOها،
+گارد احراز هویت و میدلور را به‌صورت end-to-end با Orchestra Testbench پوشش می‌دهد.
+
+### سوالات متداول
+
+**آیا به جدول کاربران یا مایگریشن نیاز دارم؟**
+خیر. پکیج کاملاً بدون ذخیره‌سازی است. اگر می‌خواهید کاربر تلگرام را به مدل‌های خودتان متصل کنید،
+بعد از احراز هویت `id` کاربر را خودتان نگاشت کنید.
+
+**آیا کنار Sanctum هم کار می‌کند؟**
+بله. روی مسیرهای مینی‌اپ از `auth:tma` استفاده کنید و گاردهای معمولی خود را در بقیه‌ی مسیرها نگه دارید.
+
+**چرا درخواستم با 401 رد می‌شود؟**
+این‌ها را بررسی کنید: توکن رباتِ صاحب مینی‌اپ، دست‌نخورده بودن `initData`، اختلاف ساعت سرور، و
+مقدار `TELEGRAM_MINIAPP_MAX_AGE` (بازکردن یک نشست قدیمی مینی‌اپ می‌تواند از آن عبور کند).
+
+**آیا فیلد `signature` (اعتبارسنجی شخص ثالث) هم بررسی می‌شود؟**
+این پکیج روش HMAC با توکن ربات را پیاده‌سازی می‌کند؛ روش پیشنهادی وقتی بک‌اند شما صاحب ربات است.
 
 ---
 
