@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telegram Mini App Auth for Laravel — Docs</title>
+<meta name="description" content="Stateless Telegram Mini App authentication for Laravel. Bilingual documentation (English / Persian).">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f5f7fa;
+    --border: #d9e0e8;
+    --text: #1c2430;
+    --muted: #5b6675;
+    --accent: #2481cc;
+    --accent-soft: #e9f3fc;
+    --code-bg: #161b22;
+    --code-text: #e6edf3;
+    --ok: #1a7f37;
+    --warn: #9a6700;
+  }
+  html[data-theme="dark"] {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --border: #2d3642;
+    --text: #e6edf3;
+    --muted: #9aa7b5;
+    --accent: #58a6e8;
+    --accent-soft: #13273a;
+    --code-bg: #010409;
+    --code-text: #e6edf3;
+    --ok: #3fb950;
+    --warn: #d29922;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.7; font-size: 15.5px;
+    transition: background .2s, color .2s;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  .bar {
+    max-width: 880px; margin: 0 auto; padding: 12px 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .bar .title { font-weight: 700; font-size: 15px; flex: 1; }
+  .bar .title span { color: var(--accent); }
+  .toggle {
+    background: var(--bg-soft); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit;
+  }
+  .toggle:hover { border-color: var(--accent); color: var(--accent); }
+  main { max-width: 880px; margin: 0 auto; padding: 30px 20px 70px; }
+  h1 { font-size: 27px; line-height: 1.3; margin-bottom: 10px; }
+  h2 { font-size: 20px; margin: 42px 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 9px 0; }
+  ul, ol { margin: 9px 0 9px 24px; }
+  li { margin: 4px 0; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 16.5px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 3px 11px; border-radius: 20px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border);
+  }
+  .note {
+    border: 1px solid var(--border); border-inline-start: 4px solid var(--accent);
+    background: var(--bg-soft); border-radius: 8px;
+    padding: 11px 15px; margin: 15px 0; font-size: 14.5px;
+  }
+  .note.warn { border-inline-start-color: var(--warn); }
+  .note.ok { border-inline-start-color: var(--ok); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+    font-size: 13px; background: var(--bg-soft); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px; direction: ltr; unicode-bidi: embed;
+  }
+  .codeblock { position: relative; margin: 13px 0; }
+  .codeblock pre {
+    background: var(--code-bg); color: var(--code-text);
+    border-radius: 8px; padding: 15px; overflow-x: auto;
+    font-size: 13px; line-height: 1.6; direction: ltr; text-align: left;
+  }
+  .codeblock pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+  .copy-btn {
+    position: absolute; top: 7px; right: 8px;
+    background: #2d333b; color: #adbac7; border: 1px solid #444c56;
+    border-radius: 5px; font-size: 11px; padding: 3px 10px; cursor: pointer;
+  }
+  .copy-btn:hover { background: #444c56; }
+  table { border-collapse: collapse; width: 100%; margin: 13px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: start; vertical-align: top; }
+  th { background: var(--bg-soft); font-weight: 600; }
+  td code { white-space: nowrap; }
+  footer {
+    margin-top: 55px; padding-top: 16px; border-top: 1px solid var(--border);
+    font-size: 13px; color: var(--muted);
+  }
+  .lang { display: none; }
+  html[data-lang="en"] .lang-en { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="title">telegram-miniapp-auth <span>· docs</span></div>
+    <button class="toggle" id="themeBtn" type="button">Dark</button>
+  </div>
+</header>
+<main>
+
+<!-- ================= ENGLISH ================= -->
+<div class="lang lang-en">
+  <h1>Telegram Mini App Auth for Laravel</h1>
+  <p class="lead">Stateless authentication for Telegram Mini Apps: verify Telegram's signed <code>initData</code>
+  on every request and use the Telegram user like any Laravel authenticated user.</p>
+  <div class="badges">
+    <span class="badge">PHP ≥ 8.1</span>
+    <span class="badge">Laravel 10 | 11 | 12 | 13</span>
+    <span class="badge">MIT</span>
+    <span class="badge">Zero storage</span>
+  </div>
+  <div class="note ok"><strong>Nothing is ever stored.</strong> No table, no migration, no session.
+  Each request is verified independently — the request itself is the only source of truth.</div>
+
+  <h2 id="en-install">Installation</h2>
+  <div class="codeblock"><pre><code>composer require hojjatjh/telegram-miniapp-auth</code></pre></div>
+  <p>The provider and facade are auto-discovered. Put the token of the bot that <strong>owns</strong> the Mini App in <code>.env</code>:</p>
+  <div class="codeblock"><pre><code>TELEGRAM_BOT_TOKEN=123456789:AA...your-bot-token
+TELEGRAM_MINIAPP_MAX_AGE=86400</code></pre></div>
+  <table>
+    <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
+    <tr><td><code>TELEGRAM_BOT_TOKEN</code></td><td>—</td><td>Bot token used to derive the HMAC secret. Required.</td></tr>
+    <tr><td><code>TELEGRAM_MINIAPP_MAX_AGE</code></td><td><code>86400</code></td><td>Max age of <code>auth_date</code> in seconds; <code>0</code> disables the check.</td></tr>
+  </table>
+  <div class="codeblock"><pre><code>php artisan vendor:publish --tag=telegram-miniapp-config</code></pre></div>
+
+  <h2 id="en-guard">Auth guard</h2>
+  <p>Register the guard in <code>config/auth.php</code>:</p>
+  <div class="codeblock"><pre><code>'guards' =&gt; [
+    'tma' =&gt; [
+        'driver' =&gt; 'telegram-miniapp',
+        'provider' =&gt; null,
+    ],
+],</code></pre></div>
+  <p>Then protect routes like normal Laravel auth:</p>
+  <div class="codeblock"><pre><code>Route::middleware('auth:tma')-&gt;get('/api/me', function () {
+    $user = auth('tma')-&gt;user(); // Hojjatjh\TelegramMiniAppAuth\DTO\TelegramUser
+
+    return [
+        'id'         =&gt; $user-&gt;id,
+        'name'       =&gt; $user-&gt;firstName,
+        'username'   =&gt; $user-&gt;username,
+        'is_premium' =&gt; $user-&gt;isPremium,
+    ];
+});</code></pre></div>
+  <p><code>check()</code>, <code>guest()</code>, <code>user()</code> and <code>id()</code> all work as expected.
+  Failed verification simply means "guest" — no exception reaches the client.</p>
+
+  <h2 id="en-frontend">Mini App frontend</h2>
+  <p>Forward <code>initData</code> unmodified with every request (Telegram's recommended scheme):</p>
+  <div class="codeblock"><pre><code>const tg = window.Telegram.WebApp;
+tg.ready();
+
+fetch('/api/me', {
+    headers: { Authorization: `tma ${tg.initData}` },
+});</code></pre></div>
+  <p>Transports checked in order: <code>Authorization: tma …</code> header → <code>X-Telegram-Init-Data</code> header → <code>initData</code> request field.</p>
+  <div class="note warn"><strong>Never modify initData on the frontend.</strong> Any change breaks the signature and the request is rejected.</div>
+
+  <h2 id="en-middleware">Middleware</h2>
+  <p>Without a guard: the middleware validates the request and attaches verified data; invalid requests get <code>401</code>.</p>
+  <div class="codeblock"><pre><code>use Hojjatjh\TelegramMiniAppAuth\Http\Middleware\ValidateTelegramMiniApp;
+
+Route::post('/api/order', OrderController::class)
+    -&gt;middleware(ValidateTelegramMiniApp::class);
+
+// inside the controller:
+$initData = $request-&gt;attributes-&gt;get('telegram_init_data');
+$telegramUserId = $initData-&gt;user?-&gt;id;</code></pre></div>
+
+  <h2 id="en-facade">Manual validation</h2>
+  <div class="codeblock"><pre><code>use TelegramMiniApp; // facade
+
+$initData = TelegramMiniApp::validate($rawInitDataString); // InitData DTO
+$user     = TelegramMiniApp::user($rawInitDataString);     // ?TelegramUser
+$initData = TelegramMiniApp::fromRequest($request);        // extract + validate</code></pre></div>
+
+      <h2 id="en-algorithm">How validation works</h2>
+  <p>The package implements the official Mini App validation: the <code>data-check-string</code> is a chain of <em>all</em> received fields except <code>hash</code> (the <code>signature</code> field, when present, stays in), sorted alphabetically as <code>key=value</code> lines joined by <code>\n</code>. The secret key is <code>HMAC_SHA256(bot_token, "WebAppData")</code>, and the expected hash is <code>HMAC_SHA256(data-check-string, secret)</code>, compared in constant time. Stale <code>auth_date</code> values can be rejected via the package's <code>max_age</code> option.</p>
+
+<h2 id="en-sendmessage">Sending messages</h2>
+  <p>A tiny Bot API client ships with the package: no keyboards, no media — just <code>sendMessage</code> for simple flows and tests.</p>
+  <div class="codeblock"><pre><code>use Hojjatjh\TelegramMiniAppAuth\Api\TelegramApi;
+
+$telegram = app(TelegramApi::class); // bot token from the package config
+$telegram->sendMessage($user-&gt;id, 'Your order was received ✔');</code></pre></div>
+  <p>Throws <code>TelegramApiException</code> when Telegram answers <code>ok=false</code>.</p>
+
+<h2 id="en-api">API &amp; data objects</h2>
+  <h3>TelegramMiniApp</h3>
+  <table>
+    <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
+    <tr><td><code>validate(string $initData)</code></td><td><code>InitData</code></td><td>Verify signature + freshness; throws on failure.</td></tr>
+    <tr><td><code>user(string $initData)</code></td><td><code>?TelegramUser</code></td><td>Validate and return the user.</td></tr>
+    <tr><td><code>fromRequest(Request $request)</code></td><td><code>InitData</code></td><td>Extract from request, then validate.</td></tr>
+  </table>
+  <h3>TelegramApi (Bot API client)</h3>
+  <table>
+    <tr><th>Method</th><th>Returns</th><th>Description</th></tr>
+    <tr><td><code>sendMessage(int|string $chatId, string $text, array $options = [])</code></td><td><code>array</code></td><td>Send a plain text message; throws on failure.</td></tr>
+  </table>
+  <h3>TelegramUser (readonly)</h3>
+  <table>
+    <tr><th>Property</th><th>Type</th><th>Telegram field</th></tr>
+    <tr><td><code>$id</code></td><td><code>int</code></td><td><code>id</code></td></tr>
+    <tr><td><code>$firstName</code></td><td><code>string</code></td><td><code>first_name</code></td></tr>
+    <tr><td><code>$lastName</code></td><td><code>?string</code></td><td><code>last_name</code></td></tr>
+    <tr><td><code>$username</code></td><td><code>?string</code></td><td><code>username</code></td></tr>
+    <tr><td><code>$languageCode</code></td><td><code>?string</code></td><td><code>language_code</code></td></tr>
+    <tr><td><code>$isBot</code> / <code>$isPremium</code></td><td><code>bool</code></td><td><code>is_bot</code> / <code>is_premium</code></td></tr>
+    <tr><td><code>$allowsWriteToPm</code></td><td><code>?bool</code></td><td><code>allows_write_to_pm</code></td></tr>
+    <tr><td><code>$photoUrl</code></td><td><code>?string</code></td><td><code>photo_url</code></td></tr>
+  </table>
+  <h3>InitData (readonly)</h3>
+  <p><code>$user</code> (?TelegramUser), <code>$authDate</code> (int), <code>$queryId</code>, <code>$startParam</code>,
+  <code>$chatType</code>, <code>$chatInstance</code> (?string) and <code>$raw</code> (array of all verified fields).</p>
+  <h3>Exceptions</h3>
+  <table>
+    <tr><th>Exception</th><th>Thrown when</th></tr>
+    <tr><td><code>InvalidInitDataException</code></td><td>Signature mismatch, malformed or missing fields.</td></tr>
+    <tr><td><code>ExpiredInitDataException</code></td><td><code>auth_date</code> older than <code>max_age</code>.</td></tr>
+    <tr><td><code>MissingBotTokenException</code></td><td><code>TELEGRAM_BOT_TOKEN</code> not configured.</td></tr>
+  </table>
+
+  <h2 id="en-security">Security</h2>
+  <ul>
+    <li>HMAC-SHA256 verification with the Telegram-derived secret: <code>HMAC(bot_token, "WebAppData")</code>.</li>
+    <li>Constant-time comparison via <code>hash_equals</code> (no timing side-channels).</li>
+    <li>Replay protection: stale <code>auth_date</code> is rejected (default 24h).</li>
+    <li>Strict parsing: nested, non-scalar or missing fields are rejected before hashing.</li>
+    <li>Fails closed: a missing bot token or invalid payload never authenticates anyone.</li>
+    <li>Stateless: nothing persisted, nothing to leak from storage.</li>
+  </ul>
+  <div class="note warn"><strong>Keep the bot token secret.</strong> Anyone holding it can forge initData. Never expose it to the frontend.</div>
+
+  <h2 id="en-testing">Testing &amp; FAQ</h2>
+  <div class="codeblock"><pre><code>composer install
+vendor/bin/phpunit</code></pre></div>
+  <h3>Do I need a users table?</h3>
+  <p>No. To link Telegram users to your own models, map <code>$user-&gt;id</code> yourself after authentication.</p>
+  <h3>Why do I get 401?</h3>
+  <p>Check the bot token (owner bot of the Mini App), unmodified initData, server clock, and <code>TELEGRAM_MINIAPP_MAX_AGE</code>.</p>
+  <h3>Can I use it alongside Sanctum?</h3>
+  <p>Yes — <code>auth:tma</code> on Mini App routes, your regular guards elsewhere.</p>
+</div>
+
+<footer>
+  <p><strong>hojjatjh/telegram-miniapp-auth</strong> · MIT ·
+  <a href="https://github.com/hojjatjh/telegram-miniapp-auth">GitHub</a> ·
+  <a href="https://packagist.org/packages/hojjatjh/telegram-miniapp-auth">Packagist</a></p>
+</footer>
+
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('themeBtn');
+
+  function applyTheme(theme) {
+    root.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? 'Light' : 'Dark';
+    try { localStorage.setItem('tma-docs-theme', theme); } catch (e) {}
+  }
+  var savedTheme = null;
+  try {
+    savedTheme = localStorage.getItem('tma-docs-theme');
+  } catch (e) {}
+  var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+
+  themeBtn.addEventListener('click', function () {
+    applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+  document.querySelectorAll('.codeblock').forEach(function (block) {
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.type = 'button';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = block.querySelector('pre').innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+      });
+    });
+    block.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>
