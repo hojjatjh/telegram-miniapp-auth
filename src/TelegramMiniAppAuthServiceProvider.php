@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hojjatjh\TelegramMiniAppAuth;
 
+use Hojjatjh\TelegramMiniAppAuth\Api\TelegramApi;
 use Hojjatjh\TelegramMiniAppAuth\Auth\TelegramMiniAppGuard;
 use Hojjatjh\TelegramMiniAppAuth\Validation\InitDataValidator;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,10 @@ final class TelegramMiniAppAuthServiceProvider extends ServiceProvider
 
         $this->app->singleton(TelegramMiniApp::class, static fn ($app): TelegramMiniApp => new TelegramMiniApp(
             $app->make(InitDataValidator::class),
+        ));
+
+        $this->app->singleton(TelegramApi::class, static fn ($app): TelegramApi => new TelegramApi(
+            (string) $app['config']->get('telegram-miniapp.bot_token', ''),
         ));
     }
 
